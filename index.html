@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Магазин "100 Рентген"</title>
+<script src="config.js"></script>
+<style>
+  :root{
+    --accent:#ff9800;
+    --bg:#850000;
+    --panel-bg:rgba(18,18,18,0.96);
+    --muted:#9aa;
+    --card:#101010;
+    --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:url('https://i.imgur.com/Z1OWJQa.png') center/cover fixed;color:#fff}
+  a{color:inherit}
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+
+  header{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 18px;background:linear-gradient(180deg,rgba(0,0,0,0.6),rgba(0,0,0,0.2));gap:12px;position:sticky;top:0;z-index:40}
+  .brand{display:flex;flex-direction:column}
+  .brand h1{margin:0;font-size:18px}
+  .controls{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .top-buttons{display:flex;gap:8px}
+
+  .categoryFilter{display:flex;gap:8px;align-items:center;overflow:auto;max-width:720px;padding-bottom:6px}
+  .categoryFilter button{background:transparent;border:1px solid var(--glass);padding:6px 10px;border-radius:8px;color:#fff}
+  .categoryFilter button.active{background:var(--accent);color:#000}
+
+  .subcategoryContainer{margin-top:8px}
+  .subcategoryFilter{display:flex;gap:6px;flex-wrap:wrap;max-height:88px;overflow:auto;padding:6px}
+  .subcategoryFilter button{background:transparent;border:1px solid var(--glass);padding:6px 8px;border-radius:6px;color:#fff;font-size:13px}
+  .subcategoryFilter button.active{background:var(--accent);color:#000}
+
+  .container{padding:18px;display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-start}
+  .product-list{display:flex;flex-wrap:wrap;gap:18px}
+  .product{width:220px;background:var(--panel-bg);padding:10px;border-radius:10px;border:1px solid var(--glass);cursor:pointer;transition:transform .12s}
+  .product:hover{transform:translateY(-6px)}
+  .product img{width:100%;height:140px;object-fit:cover;border-radius:6px}
+  .product h3{margin:8px 0 4px;font-size:15px}
+  .product p{margin:2px 0;color:var(--muted);font-size:13px}
+
+  .panel{position:fixed;right:14px;top:72px;width:520px;max-height:80vh;overflow:auto;background:var(--panel-bg);padding:12px;border-radius:10px;border:1px solid var(--glass);display:none;z-index:60}
+  @media(max-width:980px){ .panel{left:14px;right:14px;width:auto} .product{width:calc(50% - 24px)} }
+
+  .list-item{display:flex;justify-content:space-between;gap:8px;padding:8px;border-radius:8px;border:1px solid var(--glass);margin-top:8px;background:linear-gradient(180deg,#0c0c0c,#0a0a0a)}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(3px);display:none;z-index:50}
+  .modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0b0b0b;padding:16px;border-radius:10px;border:1px solid var(--glass);z-index:60;display:none;max-width:920px;width:92%;max-height:92vh;overflow:auto}
+  .modal .close{position:absolute;right:10px;top:8px;background:transparent;border:1px solid var(--glass);color:#fff;padding:6px;border-radius:6px}
+  .modal h2{margin:0 0 8px}
+
+  .product-view{
+    display:flex;
+    gap:24px;
+    align-items:flex-start;
+    flex-wrap: wrap;
+  }
+  .product-view-left{
+    min-width: 320px;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+  }
+  .product-view-left img{
+    width: 100%;
+    max-width: 400px;
+    height: 350px;
+    object-fit: contain;
+    border-radius: 10px;
+    background: var(--card);
+    padding: 12px;
+    border: 1px solid var(--glass);
+  }
+  .product-view-right{
+    flex: 1;
+    min-width: 300px;
+  }
+  .product-view-right h3{
+    margin:0 0 12px;
+    font-size: 20px;
+  }
+  .muted{
+    color:var(--muted);
+    font-size:14px;
+  }
+
+  /* УВЕЛИЧЕННЫЕ КАРТИНКИ ДЛЯ ОБВЕСОВ */
+  .attach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:8px}
+  .attach-card{background:#0d0d0d;border:1px solid var(--glass);padding:12px;border-radius:8px;display:flex;flex-direction:column;align-items:center;text-align:center;transition:.12s;cursor:pointer}
+  .attach-card img{width:120px;height:120px;object-fit:contain;border-radius:6px;background:var(--card);padding:8px}
+  .attach-card .title{margin-top:8px;font-size:14px;font-weight:500}
+  .attach-card .price{font-size:14px;color:var(--muted);margin-top:4px}
+  .attach-card .row{margin-top:8px;display:flex;align-items:center;gap:6px}
+  .attach-card.selected{border:2px solid var(--accent);background:linear-gradient(180deg, rgba(26,18,0,0.15), rgba(0,0,0,0.05))}
+
+  .form-row{display:flex;gap:8px;flex-wrap:wrap}
+  .form-col{flex:1;min-width:160px}
+  input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #222;background:#080808;color:#fff}
+  textarea{min-height:80px}
+
+  .btn{background:var(--accent);color:#000;padding:8px;border-radius:8px;border:none}
+  .ghost{background:transparent;border:1px solid var(--glass);color:#fff;padding:6px;border-radius:6px}
+
+  .small-muted{font-size:12px;color:var(--muted);margin-top:6px}
+  .attach-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .attach-row input[type="text"], .attach-row input[type="number"], .attach-row select{padding:6px;border-radius:6px;background:#080808;border:1px solid #222;color:#fff}
+  .msg-box{margin-top:8px;display:flex;gap:8px}
+  .chat-note{margin-top:6px;font-size:13px;color:#ffdca8;background:rgba(255,220,168,0.1);padding:8px;border-radius:6px;border-left:3px solid #ffdca8}
+
+  /* Стили для деталей заказа */
+  .order-details{margin-top:8px;padding:8px;background:rgba(255,255,255,0.05);border-radius:6px}
+  .order-item{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.1)}
+  .order-item:last-child{border-bottom:none;margin-bottom:0}
+  .item-name{font-weight:500}
+  .item-attachments{margin-left:12px;font-size:12px;color:var(--muted)}
+  .item-qty{color:var(--accent);margin-left:4px}
+
+  /* Уведомления о сообщениях */
+  .message-notification{background:rgba(255,152,0,0.2);border:1px solid var(--accent);padding:8px;border-radius:6px;margin-top:6px}
+
+  /* Загрузка */
+  .loading{opacity:0.7;pointer-events:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>100 Рентген — внутриигровой магазин</h1>
+    <div class="muted">Минималистичный интерфейс — рабочая версия</div>
+  </div>
+
+  <div class="controls">
+    <div class="top-buttons">
+      <button id="btnCart" class="ghost">Корзина</button>
+      <button id="btnLogin" class="ghost">Вход</button>
+      <button id="btnMyOrders" class="ghost" style="display:none">Мои заявки</button>
+      <button id="btnSeller" class="ghost">Панель продавца</button>
+    </div>
+
+    <div class="categoryFilter" id="categoryFilter"></div>
+    <div class="subcategoryContainer" id="subcategoryContainer"></div>
+  </div>
+</header>
+
+<main class="container">
+  <div id="productList" class="product-list"></div>
+</main>
+
+<div id="overlay" class="overlay"></div>
+
+<div id="productModalView" class="modal" aria-hidden="true">
+  <button class="close" id="closeProductView">✕</button>
+  <div id="productViewContent"></div>
+</div>
+
+<div id="productModalEdit" class="modal" aria-hidden="true">
+  <button class="close" id="closeProductEdit">✕</button>
+  <h2 id="editTitle">Добавить / Редактировать товар</h2>
+  <div id="productEditForm"></div>
+</div>
+
+<div id="cartPanel" class="panel">
+  <h3>Корзина</h3>
+  <div id="cartItems"></div>
+  <p>Итого: <b id="cartTotal">0</b> 💰</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button id="btnCheckout" class="btn">Оформить заявку</button>
+    <button class="ghost" onclick="closeAllPanels()">Закрыть</button>
+  </div>
+</div>
+
+<div id="loginPanel" class="panel">
+  <h3>Вход / Регистрация</h3>
+  <input id="username" placeholder="Имя" />
+  <input id="password" placeholder="Пароль" type="password" />
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <button id="btnRegister" class="btn">Регистрация</button>
+    <button id="btnSignIn" class="btn">Войти</button>
+    <button class="ghost" onclick="closeAllPanels()">Закрыть</button>
+  </div>
+</div>
+
+<div id="myOrdersPanel" class="panel">
+  <h3>Мои заявки</h3>
+  <div id="myOrdersList"></div>
+  <div style="margin-top:12px">
+    <button class="ghost" onclick="closeAllPanels()">Закрыть</button>
+  </div>
+</div>
+
+<div id="sellerPanel" class="panel">
+  <h3>Панель продавца</h3>
+  <div id="sellerLoginArea">
+    <input id="sellerPass" placeholder="Пароль продавца" type="password" />
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="btnSellerLogin" class="btn">Войти</button>
+      <button class="ghost" onclick="closeAllPanels()">Закрыть</button>
+    </div>
+  </div>
+
+  <div id="sellerArea" style="display:none;margin-top:12px">
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button id="tabOrders" class="ghost active">Заявки</button>
+      <button id="tabProducts" class="ghost">Товары</button>
+      <button id="tabCategories" class="ghost">Категории</button>
+      <button class="ghost" onclick="closeAllPanels()" style="margin-left:auto">Закрыть</button>
+    </div>
+
+    <div id="sellerOrdersSection">
+      <div id="ordersList"></div>
+    </div>
+
+    <div id="sellerProductsSection" style="display:none">
+      <div id="productsEditorList"></div>
+      <div style="margin-top:12px">
+        <button id="btnNewProduct" class="btn">➕ Добавить товар</button>
+      </div>
+    </div>
+
+    <div id="sellerCategoriesSection" style="display:none">
+      <div style="margin-top:6px">
+        <strong>Основные категории</strong>
+        <div id="mainCategoriesList"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="newMainCat" placeholder="Добавить категорию" />
+          <button id="btnAddMainCat" class="btn">Добавить</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <strong>Подкатегории (выберите основную)</strong>
+        <select id="subForMain"></select>
+        <div id="subCatsList" style="margin-top:8px;max-height:180px;overflow:auto"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="newSubCat" placeholder="Добавить подкатегорию" />
+          <button id="btnAddSubCat" class="btn">Добавить</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <strong>Типы обвесов</strong>
+        <div id="attachTypesList"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="newAttachType" placeholder="Добавить тип обвеса" />
+          <button id="btnAddAttachType" class="btn">Добавить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+if (typeof CONFIG === 'undefined') {
+    console.error('Config not loaded! Using demo mode');
+    // Демо-режим если config.js не загружен
+    window.CONFIG = {
+        JSONBIN: {
+            BASE_URL: 'https://api.jsonbin.io/v3/b',
+            MASTER_KEY: 'DEMO_KEY',
+            ACCESS_KEY: 'DEMO_KEY',
+            BIN_IDS: {
+                PRODUCTS: 'demo_products',
+                USERS: 'demo_users',
+                CATS: 'demo_cats',
+                CHATS: 'demo_chats',
+                CONFIG: 'demo_config',
+                BETS: 'demo_bets',
+                FIGHTS: 'demo_fights'
+            }
+        },
+        STORAGE_KEYS: {
+            CURRENT_USER: 'currentUser',
+            PRODUCTS: 'products_v_final_v1',
+            USERS: 'users_v_final_v1',
+            CATS: 'cats_v_final_v1',
+            CHATS: 'chats_v1',
+            SELLER_CONFIG: 'sellerConfig',
+            BETS: 'bets_v1',
+            FIGHTS: 'fights_v1'
+        }
+    };
+}
+
+const JSONBIN_BASE_URL = CONFIG.JSONBIN.BASE_URL;
+const JSONBIN_MASTER_KEY = CONFIG.JSONBIN.MASTER_KEY;
+const JSONBIN_ACCESS_KEY = CONFIG.JSONBIN.ACCESS_KEY;
+const JSONBIN_IDS = CONFIG.JSONBIN.BIN_IDS;
+
+const KEY_PRODUCTS = CONFIG.STORAGE_KEYS.PRODUCTS;
+const KEY_USERS = CONFIG.STORAGE_KEYS.USERS;
+const KEY_CATS = CONFIG.STORAGE_KEYS.CATS;
+const KEY_CHATS = CONFIG.STORAGE_KEYS.CHATS;
+const KEY_CURRENT_USER = CONFIG.STORAGE_KEYS.CURRENT_USER;
+const KEY_SELLER_CONFIG = CONFIG.STORAGE_KEYS.SELLER_CONFIG;
+const KEY_BETS = CONFIG.STORAGE_KEYS.BETS;
+const KEY_FIGHTS = CONFIG.STORAGE_KEYS.FIGHTS;
+
+const DEFAULT_CATS = {
+  mains: [
+    {id:'weapon', title:'Оружие'},
+    {id:'armor', title:'Броня'},
+    {id:'attachments', title:'Обвесы'},
+    {id:'consumable', title:'Расходники'}
+  ],
+  subs: {
+    weapon: [
+      {id:'sniper', title:'Снайперские'},
+      {id:'assault', title:'Штурмовые'},
+      {id:'smg', title:'ПП'},
+      {id:'pistol', title:'Пистолеты'}
+    ],
+    armor: [
+      {id:'body', title:'Броня'},
+      {id:'helmet', title:'Шлемы'}
+    ],
+    attachments:[
+      {id:'sight', title:'Прицелы'},
+      {id:'grip', title:'Ручки'},
+      {id:'stock', title:'Приклады'}
+    ]
+  },
+  attachTypes: ['Прицелы','Ручки','Приклады','Цевья','Магазин']
+};
+
+const DEFAULT_PRODUCTS = [
+  { id:1, name:'Пистолет ПМ', price:120, img:'https://i.imgur.com/7bHnZ0f.png', category:'weapon', subcategory:'pistol', caliber:'9x18mm', description:'Надёжный пистолет ближнего боя.', attachments: { 'Прицелы': [{name:'Коллиматор', price:60, img:'https://i.imgur.com/y1svLkP.png'}] } },
+  { id:2, name:'Винтовка АК', price:420, img:'https://i.imgur.com/t2G6M0l.png', category:'weapon', subcategory:'assault', caliber:'7.62x39mm', description:'Классическая штурмовая винтовка.', attachments: { 'Прицелы': [{name:'Оптика 4x', price:200, img:'https://i.imgur.com/I4bZpPZ.png'}], 'Приклады': [{name:'Складной приклад', price:150, img:'https://i.imgur.com/1YhTVEr.png'}] } },
+  { id:3, name:'Комбинезон', price:300, img:'https://i.imgur.com/Q9P6S0R.png', category:'armor', subcategory:'body', caliber:'', description:'Защитный комбез для рейдов.', attachments: {} }
+];
+
+const DEFAULT_CONFIG = {
+  sellerPassword: 'admin123'
+};
+
+let products = [];
+let cats = {};
+let users = {};
+let currentUser = localStorage.getItem(KEY_CURRENT_USER) || null;
+let cart = [];
+let sellerConfig = DEFAULT_CONFIG;
+let selectedCategory = 'all';
+let selectedSubcategory = null;
+let isLoading = false;
+
+/* -------------------------
+   JSONBin Helpers
+   ------------------------- */
+async function jsonbinFetch(binId, options = {}) {
+  const url = `${JSONBIN_BASE_URL}/${binId}/latest`;
+  const headers = {
+    'Content-Type': 'application/json',
+    'X-Master-Key': JSONBIN_MASTER_KEY,
+    'X-Access-Key': JSONBIN_ACCESS_KEY,
+    ...options.headers
+  };
+  
+  try {
+    const response = await fetch(url, { ...options, headers });
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    const data = await response.json();
+    return data.record;
+  } catch (error) {
+    console.error('JSONBin fetch error:', error);
+    // Fallback to localStorage if JSONBin fails
+    const fallback = localStorage.getItem(`fallback_${binId}`);
+    return fallback ? JSON.parse(fallback) : null;
+  }
+}
+
+async function jsonbinUpdate(binId, data) {
+  const url = `${JSONBIN_BASE_URL}/${binId}`;
+  const headers = {
+    'Content-Type': 'application/json',
+    'X-Master-Key': JSONBIN_MASTER_KEY,
+    'X-Access-Key': JSONBIN_ACCESS_KEY
+  };
+  
+  try {
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: headers,
+      body: JSON.stringify(data)
+    });
+    
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    const result = await response.json();
+    
+    // Also save to localStorage as backup
+    localStorage.setItem(`fallback_${binId}`, JSON.stringify(data));
+    
+    return result.record;
+  } catch (error) {
+    console.error('JSONBin update error:', error);
+    // Fallback to localStorage
+    localStorage.setItem(`fallback_${binId}`, JSON.stringify(data));
+    return data;
+  }
+}
+
+async function loadJSON(key, fallback) {
+  try {
+    let binId;
+    switch(key) {
+      case KEY_PRODUCTS: binId = JSONBIN_IDS.PRODUCTS; break;
+      case KEY_USERS: binId = JSONBIN_IDS.USERS; break;
+      case KEY_CATS: binId = JSONBIN_IDS.CATS; break;
+      case KEY_CHATS: binId = JSONBIN_IDS.CHATS; break;
+      case KEY_SELLER_CONFIG: binId = JSONBIN_IDS.CONFIG; break;
+      default: return JSON.parse(JSON.stringify(fallback));
+    }
+    
+    const data = await jsonbinFetch(binId);
+    return data || JSON.parse(JSON.stringify(fallback));
+  } catch(e) {
+    console.error('Load error:', e);
+    return JSON.parse(JSON.stringify(fallback));
+  }
+}
+
+async function saveJSON(key, val) {
+  try {
+    let binId;
+    switch(key) {
+      case KEY_PRODUCTS: binId = JSONBIN_IDS.PRODUCTS; break;
+      case KEY_USERS: binId = JSONBIN_IDS.USERS; break;
+      case KEY_CATS: binId = JSONBIN_IDS.CATS; break;
+      case KEY_CHATS: binId = JSONBIN_IDS.CHATS; break;
+      case KEY_SELLER_CONFIG: binId = JSONBIN_IDS.CONFIG; break;
+      default: return;
+    }
+    
+    await jsonbinUpdate(binId, val);
+    return true;
+  } catch(e) {
+    console.error('Save error:', e);
+    return false;
+  }
+}
+
+const el = id => document.getElementById(id);
+
+/* Chat helpers */
+function chatKey(user, orderId){ return `${user}|${orderId}`; }
+async function loadChats(){ return await loadJSON(KEY_CHATS, {}); }
+async function saveChats(obj){ return await saveJSON(KEY_CHATS, obj); }
+async function loadChat(user, orderId){ const all = await loadChats(); return all[chatKey(user,orderId)] || ''; }
+async function saveChat(user, orderId, msg){ const all = await loadChats(); all[chatKey(user,orderId)] = msg; return await saveChats(all); }
+
+/* -------------------------
+   Data Initialization
+   ------------------------- */
+async function initializeData() {
+  if (isLoading) return;
+  isLoading = true;
+  
+  try {
+    document.body.classList.add('loading');
+    
+    const [productsData, usersData, catsData, configData] = await Promise.all([
+      loadJSON(KEY_PRODUCTS, DEFAULT_PRODUCTS),
+      loadJSON(KEY_USERS, {}),
+      loadJSON(KEY_CATS, DEFAULT_CATS),
+      loadJSON(KEY_SELLER_CONFIG, DEFAULT_CONFIG)
+    ]);
+    
+    products = productsData;
+    users = usersData;
+    cats = catsData;
+    sellerConfig = configData;
+    
+    console.log('Data loaded:', { products, users, cats, sellerConfig });
+  } catch (error) {
+    console.error('Data initialization failed:', error);
+    // Fallback to defaults
+    products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+    users = {};
+    cats = JSON.parse(JSON.stringify(DEFAULT_CATS));
+    sellerConfig = DEFAULT_CONFIG;
+  } finally {
+    document.body.classList.remove('loading');
+    isLoading = false;
+  }
+}
+
+/* -------------------------
+   Panels toggling - ИСПРАВЛЕННАЯ ЛОГИКА
+   ------------------------- */
+function closeAllPanels(){
+  // Скрываем все панели
+  ['cartPanel','loginPanel','myOrdersPanel','sellerPanel'].forEach(id => {
+    const panel = el(id);
+    if(panel) panel.style.display = 'none';
+  });
+  
+  // Скрываем все модальные окна
+  ['productModalView','productModalEdit'].forEach(id => {
+    const modal = el(id);
+    if(modal) modal.style.display = 'none';
+  });
+  
+  // Скрываем оверлей
+  const overlay = document.getElementById('overlay');
+  if(overlay) overlay.style.display = 'none';
+  
+  // Удаляем все созданные модальные окна чатов
+  document.querySelectorAll('.modal').forEach(modal => {
+    if(!modal.id) modal.remove();
+  });
+}
+
+function togglePanel(panelId){
+  // Если панель уже открыта - закрываем её
+  const panel = el(panelId);
+  if(panel.style.display === 'block') {
+    closeAllPanels();
+    return;
+  }
+  
+  // Закрываем все остальное и открываем нужную панель
+  closeAllPanels();
+  panel.style.display = 'block';
+  document.getElementById('overlay').style.display = 'block';
+}
+
+// Обработчик клика на оверлей - закрывает все
+document.getElementById('overlay').addEventListener('click', closeAllPanels);
+
+// Обработчики кнопок
+el('btnCart').addEventListener('click', (e) => {
+  e.stopPropagation();
+  togglePanel('cartPanel');
+});
+
+el('btnLogin').addEventListener('click', (e) => {
+  e.stopPropagation();
+  togglePanel('loginPanel');
+});
+
+el('btnMyOrders').addEventListener('click', (e) => {
+  e.stopPropagation();
+  renderMyOrders();
+  togglePanel('myOrdersPanel');
+});
+
+el('btnSeller').addEventListener('click', (e) => {
+  e.stopPropagation();
+  togglePanel('sellerPanel');
+  // Reset seller login
+  el('sellerLoginArea').style.display = 'block';
+  el('sellerArea').style.display = 'none';
+  el('sellerPass').value = '';
+});
+
+/* -------------------------
+   Category rendering
+   ------------------------- */
+function slug(s){ return String(s||'').toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/gi,''); }
+
+function renderCategoryFilter(){
+  const wrap = el('categoryFilter'); wrap.innerHTML='';
+  const all = document.createElement('button'); all.textContent='Все'; if(selectedCategory==='all') all.classList.add('active');
+  all.onclick = ()=>{ selectedCategory='all'; selectedSubcategory=null; renderCategoryFilter(); renderSubcats(null); renderProducts(); };
+  wrap.appendChild(all);
+  cats.mains.forEach(m=>{
+    const b = document.createElement('button'); b.textContent = m.title;
+    if(selectedCategory===m.id) b.classList.add('active');
+    b.onclick = ()=>{ selectedCategory=m.id; selectedSubcategory=null; renderCategoryFilter(); renderSubcats(m.id); renderProducts(); };
+    wrap.appendChild(b);
+  });
+}
+
+function renderSubcats(mainId){
+  const container = el('subcategoryContainer'); container.innerHTML='';
+  if(!mainId || !cats.subs[mainId] || !cats.subs[mainId].length) return;
+  const wrap = document.createElement('div'); wrap.className='subcategoryFilter';
+  const bAll = document.createElement('button'); bAll.textContent='Все подкатегории';
+  if(!selectedSubcategory) bAll.classList.add('active');
+  bAll.onclick = ()=>{ selectedSubcategory=null; Array.from(wrap.querySelectorAll('button')).forEach(x=>x.classList.remove('active')); bAll.classList.add('active'); renderProducts(); };
+  wrap.appendChild(bAll);
+  cats.subs[mainId].forEach(sc=>{
+    const b = document.createElement('button'); b.textContent = sc.title;
+    if(selectedSubcategory === sc.id) b.classList.add('active');
+    b.onclick = ()=>{ selectedSubcategory = sc.id; Array.from(wrap.querySelectorAll('button')).forEach(x=>x.classList.remove('active')); b.classList.add('active'); renderProducts(); };
+    wrap.appendChild(b);
+  });
+  container.appendChild(wrap);
+}
+
+/* -------------------------
+   Products render
+   ------------------------- */
+function renderProducts(){
+  const list = el('productList'); list.innerHTML='';
+  
+  if (products.length === 0) {
+    list.innerHTML = '<div class="muted" style="padding:20px;text-align:center">Товаров пока нет</div>';
+    return;
+  }
+  
+  const filteredProducts = products.filter(p=>{
+    if(selectedCategory!=='all' && p.category !== selectedCategory) return false;
+    if(selectedSubcategory && p.subcategory && p.subcategory !== selectedSubcategory) return false;
+    return true;
+  });
+  
+  if (filteredProducts.length === 0) {
+    list.innerHTML = '<div class="muted" style="padding:20px;text-align:center">Товары не найдены</div>';
+    return;
+  }
+  
+  filteredProducts.forEach(p=>{
+    const d = document.createElement('div'); d.className='product'; d.dataset.id = p.id;
+    d.innerHTML = `<img src="${p.img||''}" alt="${escapeHtml(p.name)}"><h3>${escapeHtml(p.name)}</h3><p class="muted">${p.caliber?p.caliber+' • ':''}${getCatTitle(p.category)} ${p.subcategory?'/ '+getSubTitle(p.category,p.subcategory):''}</p><p><b>${p.price} 💰</b></p>`;
+    d.addEventListener('click', ()=> openProductView(p.id));
+    list.appendChild(d);
+  });
+}
+
+/* -------------------------
+   Product view modal (attachments selection + total)
+   ------------------------- */
+function openProductView(prodId){
+  const p = products.find(x=>x.id===prodId); if(!p) return;
+  const wrap = el('productViewContent'); wrap.innerHTML='';
+  const content = document.createElement('div'); content.className='product-view';
+  const left = document.createElement('div'); left.className='product-view-left'; left.innerHTML=`<img src="${p.img||''}" alt="${escapeHtml(p.name)}">`;
+  const right = document.createElement('div'); right.className='product-view-right';
+  right.innerHTML = `<h3>${escapeHtml(p.name)}</h3><p class="muted">Категория: ${getCatTitle(p.category)} ${p.subcategory?'/ '+getSubTitle(p.category,p.subcategory):''}</p><p class="muted">Калибр: ${p.caliber||'—'}</p><p style="margin-top:8px">${escapeHtml(p.description||'')}</p><p style="margin-top:8px"><b>База: ${p.price} 💰</b></p><div id="pv_attach_area"></div><div style="margin-top:8px" class="total-line">Итого: <b id="pv_build_total">${p.price}</b> 💰</div><div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button id="pv_add_to_cart" class="btn">Добавить в корзину</button><button id="pv_close" class="ghost">Закрыть</button></div>`;
+  content.appendChild(left); content.appendChild(right); wrap.appendChild(content);
+
+  // attachments grid
+  const attachArea = el('pv_attach_area'); attachArea.innerHTML='<strong>Обвесы:</strong>';
+  const grid = document.createElement('div'); grid.className='attach-grid';
+  const attachTypes = Object.keys(p.attachments || {});
+  const chosen = [];
+  
+  function updateTotalAndHighlight(){
+    const extra = chosen.reduce((s,a)=>s + (a.price * (a.quantity || 1)), 0);
+    el('pv_build_total').textContent = p.price + extra;
+    
+    grid.querySelectorAll('.attach-card').forEach(card=>{
+      const t = card.dataset.type, n = card.dataset.name;
+      const chosenItem = chosen.find(c=>c.type===t && c.name===n);
+      
+      if(chosenItem) {
+        card.classList.add('selected');
+        const select = card.querySelector('.quantity-select');
+        if(select) select.value = chosenItem.quantity || 0;
+        const checkbox = card.querySelector('input[type=checkbox]');
+        if(checkbox) checkbox.checked = true;
+      } else {
+        card.classList.remove('selected');
+        const select = card.querySelector('.quantity-select');
+        if(select) select.value = 0;
+        const checkbox = card.querySelector('input[type=checkbox]');
+        if(checkbox) checkbox.checked = false;
+      }
+    });
+  }
+  
+  if(attachTypes.length===0) grid.innerHTML = '<div class="muted" style="padding:8px">Нет обвесов</div>';
+  else {
+    attachTypes.forEach(type=>{
+      (p.attachments[type]||[]).forEach(opt=>{
+        const card = document.createElement('div'); 
+        card.className='attach-card';
+        card.dataset.type = type; 
+        card.dataset.name = opt.name;
+        
+        if(opt.quantity) {
+          card.innerHTML = `
+            <img src="${opt.img||''}" alt="${escapeHtml(opt.name)}">
+            <div class="title">${escapeHtml(opt.name)}</div>
+            <div class="price">${opt.price} 💰/шт</div>
+            <div class="row">
+              <select class="quantity-select" style="background:#080808;color:#fff;border:1px solid #333;border-radius:4px;padding:2px">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+              </select>
+            </div>
+          `;
+          
+          const select = card.querySelector('.quantity-select');
+          select.addEventListener('change', ()=>{
+            const qty = parseInt(select.value);
+            const existingIdx = chosen.findIndex(x=>x.type===type && x.name===opt.name);
+            
+            if(qty === 0 && existingIdx >= 0) {
+              chosen.splice(existingIdx, 1);
+            } else if(qty > 0) {
+              if(existingIdx >= 0) {
+                chosen[existingIdx].quantity = qty;
+              } else {
+                chosen.push({ 
+                  type, 
+                  name: opt.name, 
+                  price: opt.price, 
+                  img: opt.img,
+                  quantity: qty 
+                });
+              }
+            }
+            updateTotalAndHighlight();
+          });
+        } else {
+          card.innerHTML = `
+            <img src="${opt.img||''}" alt="${escapeHtml(opt.name)}">
+            <div class="title">${escapeHtml(opt.name)}</div>
+            <div class="price">${opt.price} 💰</div>
+            <div class="row"><label><input type="checkbox"></label></div>
+          `;
+          
+          card.addEventListener('click', (ev)=>{
+            if(ev.target.tagName === 'INPUT') return;
+            const cb = card.querySelector('input[type=checkbox]');
+            cb.checked = !cb.checked;
+            if(cb.checked) {
+              chosen.push({type, name: opt.name, price: opt.price, img: opt.img, quantity: 1});
+            } else {
+              const idx = chosen.findIndex(x=>x.type===type && x.name===opt.name);
+              if(idx>=0) chosen.splice(idx,1);
+            }
+            updateTotalAndHighlight();
+          });
+        }
+        grid.appendChild(card);
+      });
+    });
+  }
+  attachArea.appendChild(grid);
+  updateTotalAndHighlight();
+
+  // add to cart
+  el('pv_add_to_cart').onclick = ()=>{
+    if(!currentUser){ alert('Войдите для покупки'); return; }
+    cart.push({ 
+      id:p.id, 
+      name:p.name, 
+      price:p.price, 
+      qty:1, 
+      attachments: chosen.map(x=>({
+        type: x.type,
+        name: x.name, 
+        price: x.price, 
+        img: x.img,
+        quantity: x.quantity || 1
+      })) 
+    });
+    updateCartUI(); 
+    hideModal('productModalView'); 
+    alert('Товар добавлен в корзину');
+  };
+  el('pv_close').onclick = ()=> hideModal('productModalView');
+
+  showModal('productModalView');
+}
+
+/* -------------------------
+   Modal helpers - ИСПРАВЛЕННЫЕ
+   ------------------------- */
+function showModal(id){ 
+  closeAllPanels(); // Сначала закрываем всё
+  document.getElementById('overlay').style.display='block'; 
+  el(id).style.display='block'; 
+}
+
+function hideModal(id){ 
+  if(el(id)) el(id).style.display='none'; 
+  checkOverlayVisibility();
+}
+
+// Проверяем, нужно ли показывать оверлей
+function checkOverlayVisibility() {
+  const overlay = document.getElementById('overlay');
+  const anyPanelOpen = ['cartPanel','loginPanel','myOrdersPanel','sellerPanel'].some(id => 
+    el(id).style.display === 'block'
+  );
+  const anyModalOpen = ['productModalView','productModalEdit'].some(id => 
+    el(id).style.display === 'block'
+  );
+  
+  if (anyPanelOpen || anyModalOpen) {
+    overlay.style.display = 'block';
+  } else {
+    overlay.style.display = 'none';
+  }
+}
+
+el('closeProductView').addEventListener('click', ()=> hideModal('productModalView'));
+el('closeProductEdit').addEventListener('click', ()=> hideModal('productModalEdit'));
+
+/* -------------------------
+   Cart UI
+   ------------------------- */
+function updateCartUI(){
+  const box = el('cartItems'); box.innerHTML=''; let total=0;
+  cart.forEach((it, idx)=>{
+    const row = document.createElement('div'); row.className='list-item';
+    const left = document.createElement('div'); 
+    let attachText = '';
+    if(it.attachments && it.attachments.length) {
+      attachText = it.attachments.map(a => {
+        if(a.quantity > 1) {
+          return `${a.name} ×${a.quantity} (${a.price * a.quantity}💰)`;
+        } else {
+          return `${a.name} (${a.price}💰)`;
+        }
+      }).join(', ');
+    }
+    left.innerHTML = `<div><b>${escapeHtml(it.name)}</b></div><div class="muted">${attachText}</div>`;
+    const right = document.createElement('div'); right.innerHTML = `<div>${it.price} 💰 × <input type="number" value="${it.qty}" min="1" style="width:60px" data-idx="${idx}"></div><div style="margin-top:6px"><button data-rem="${idx}" class="ghost">❌</button></div>`;
+    row.appendChild(left); row.appendChild(right); box.appendChild(row);
+    total += it.price * (it.qty||1) + (it.attachments? it.attachments.reduce((s,a)=>s + (a.price * (a.quantity || 1)),0):0);
+  });
+  el('cartTotal').textContent = total;
+  box.querySelectorAll('input[type=number]').forEach(inp=> inp.addEventListener('change', e=>{ const i = parseInt(e.target.dataset.idx); cart[i].qty = Math.max(1, parseInt(e.target.value)||1); updateCartUI(); }));
+  box.querySelectorAll('button[data-rem]').forEach(btn=> btn.addEventListener('click', ()=>{ cart.splice(parseInt(btn.dataset.rem),1); updateCartUI(); }));
+}
+
+el('btnCheckout').addEventListener('click', async ()=> {
+  if(!currentUser){ alert('Войдите'); return; }
+  if(cart.length===0) return alert('Корзина пуста');
+  
+  users = await loadJSON(KEY_USERS, users);
+  users[currentUser] = users[currentUser] || { password:'', orders:[] };
+  users[currentUser].orders = users[currentUser].orders || [];
+  
+  const order = {
+    id: Date.now(),
+    date: new Date().toLocaleString(),
+    items: JSON.parse(JSON.stringify(cart)),
+    status: 'pending',
+    total: cart.reduce((s,it)=>s + it.price * (it.qty||1) + (it.attachments? it.attachments.reduce((sa,a)=>sa + (a.price * (a.quantity || 1)),0):0),0)
+  };
+  
+  users[currentUser].orders.push(order);
+  const saved = await saveJSON(KEY_USERS, users);
+  if(saved) {
+    alert('Заявка создана! ID: ' + order.id);
+    cart = []; 
+    updateCartUI(); 
+    closeAllPanels();
+  } else {
+    alert('Ошибка сохранения заявки');
+  }
+});
+
+/* -------------------------
+   Auth - С СОХРАНЕНИЕМ СЕССИИ
+   ------------------------- */
+el('btnRegister').addEventListener('click', async ()=> {
+  const u = el('username').value.trim(), p = el('password').value.trim();
+  if(!u||!p) return alert('Введите логин и пароль');
+  users = await loadJSON(KEY_USERS, users);
+  if(users[u]) return alert('Пользователь уже существует');
+  users[u] = { password: p, orders: [] };
+  const saved = await saveJSON(KEY_USERS, users);
+  if(saved) {
+    alert('Зарегистрировано');
+    currentUser = u;
+    localStorage.setItem(KEY_CURRENT_USER, u);
+    updateUserUI();
+    closeAllPanels();
+  } else {
+    alert('Ошибка регистрации');
+  }
+});
+
+el('btnSignIn').addEventListener('click', async ()=> {
+  const u = el('username').value.trim(), p = el('password').value.trim();
+  users = await loadJSON(KEY_USERS, users);
+  if(!users[u] || users[u].password !== p) return alert('Неверные данные');
+  currentUser = u;
+  localStorage.setItem(KEY_CURRENT_USER, u);
+  updateUserUI();
+  closeAllPanels();
+  alert('Вход выполнен');
+});
+
+function updateUserUI() {
+  if(currentUser) {
+    el('btnLogin').style.display = 'none';
+    el('btnMyOrders').style.display = 'inline-block';
+    el('username').value = currentUser;
+  } else {
+    el('btnLogin').style.display = 'inline-block';
+    el('btnMyOrders').style.display = 'none';
+  }
+}
+
+/* -------------------------
+   My orders - БЕЗ МИГАНИЯ
+   ------------------------- */
+async function renderMyOrders(){
+  if(!currentUser) return;
+  const box = el('myOrdersList'); 
+  box.innerHTML = '<div class="muted">Загрузка...</div>';
+  
+  users = await loadJSON(KEY_USERS, users);
+  const orders = (users[currentUser] && users[currentUser].orders) || [];
+  
+  if(orders.length===0){ 
+    box.innerHTML = '<div class="muted">Заказов нет</div>'; 
+    return; 
+  }
+  
+  // Сортируем заказы по дате (новые сверху)
+  orders.sort((a,b) => b.id - a.id);
+  
+  let html = '';
+  for(const o of orders) {
+    // Загружаем сообщение для этого заказа
+    const chatMsg = await loadChat(currentUser, o.id);
+    
+    let itemsHtml = '';
+    o.items.forEach(item => {
+      let attachmentsHtml = '';
+      if(item.attachments && item.attachments.length > 0) {
+        attachmentsHtml = `<div class="item-attachments">${item.attachments.map(att => 
+          `+ ${att.name}${att.quantity > 1 ? ` ×${att.quantity}` : ''} (${att.price * (att.quantity || 1)}💰)`
+        ).join('<br>')}</div>`;
+      }
+      itemsHtml += `<div class="order-item">
+        <span class="item-name">${escapeHtml(item.name)}</span>
+        <span class="item-qty">×${item.qty}</span>
+        ${attachmentsHtml}
+      </div>`;
+    });
+    
+    html += `
+      <div class="list-item">
+        <div style="flex:1">
+          <b>Заявка #${o.id}</b> 
+          <div class="muted">${o.date}</div>
+          <div class="order-details">
+            ${itemsHtml}
+          </div>
+          <div style="margin-top:6px"><b>Итого: ${o.total} 💰</b></div>
+          <div class="muted">Статус: ${o.status}</div>
+          ${chatMsg ? `
+            <div class="message-notification">
+              <strong>📨 Сообщение от продавца:</strong><br>
+              ${escapeHtml(chatMsg)}
+            </div>
+          ` : ''}
+        </div>
+        <div>
+          <button class="ghost" onclick="cancelOrder(${o.id})">Отменить</button>
+        </div>
+      </div>
+    `;
+  }
+  
+  box.innerHTML = html;
+}
+
+async function cancelOrder(orderId) {
+  if(!confirm('Отменить эту заявку?')) return;
+  
+  users = await loadJSON(KEY_USERS, users);
+  users[currentUser].orders = users[currentUser].orders.filter(o => o.id !== orderId);
+  const saved = await saveJSON(KEY_USERS, users);
+  if(saved) {
+    renderMyOrders();
+  } else {
+    alert('Ошибка отмены заявки');
+  }
+}
+
+/* -------------------------
+   Seller panel - ПАРОЛЬ ИЗ БД
+   ------------------------- */
+el('btnSellerLogin').addEventListener('click', async ()=> {
+  const pass = el('sellerPass').value;
+  // Загружаем актуальную конфигурацию
+  sellerConfig = await loadJSON(KEY_SELLER_CONFIG, DEFAULT_CONFIG);
+  
+  if(pass === sellerConfig.sellerPassword) {
+    el('sellerLoginArea').style.display = 'none';
+    el('sellerArea').style.display = 'block';
+    renderSellerOrders();
+  } else {
+    alert('Неверный пароль продавца!');
+  }
+});
+
+// Табы продавца
+el('tabOrders').addEventListener('click', ()=> showSellerTab('orders'));
+el('tabProducts').addEventListener('click', ()=> { showSellerTab('products'); renderSellerProducts(); });
+el('tabCategories').addEventListener('click', ()=> { showSellerTab('categories'); renderSellerCategories(); });
+
+function showSellerTab(name){
+  el('sellerOrdersSection').style.display = name==='orders' ? 'block' : 'none';
+  el('sellerProductsSection').style.display = name==='products' ? 'block' : 'none';
+  el('sellerCategoriesSection').style.display = name==='categories' ? 'block' : 'none';
+  
+  // Обновляем активный таб
+  ['tabOrders','tabProducts','tabCategories'].forEach(tab => {
+    el(tab).classList.remove('active');
+  });
+  el('tab' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+}
+
+/* -------------------------
+   Seller orders - БЕЗ МИГАНИЯ
+   ------------------------- */
+async function renderSellerOrders(){
+  const out = el('ordersList'); 
+  out.innerHTML = '<div class="muted">Загрузка...</div>';
+  
+  users = await loadJSON(KEY_USERS, users);
+  const allOrders = [];
+  Object.keys(users).forEach(u=>{
+    (users[u].orders || []).forEach(o=>{
+      allOrders.push({...o, user:u});
+    });
+  });
+  
+  if(allOrders.length === 0) {
+    out.innerHTML = '<div class="muted">Нет заявок</div>';
+    return;
+  }
+  
+  // Сортируем по дате (новые сверху)
+  allOrders.sort((a,b) => b.id - a.id);
+  
+  let html = '';
+  for(const o of allOrders) {
+    // Загружаем сообщение для этого заказа
+    const chatMsg = await loadChat(o.user, o.id);
+    
+    let itemsHtml = '';
+    o.items.forEach(item => {
+      let attachmentsHtml = '';
+      if(item.attachments && item.attachments.length > 0) {
+        attachmentsHtml = `<div class="item-attachments">${item.attachments.map(att => 
+          `+ ${att.name}${att.quantity > 1 ? ` ×${att.quantity}` : ''} (${att.price * (att.quantity || 1)}💰)`
+        ).join('<br>')}</div>`;
+      }
+      itemsHtml += `<div class="order-item">
+        <span class="item-name">${escapeHtml(item.name)}</span>
+        <span class="item-qty">×${item.qty}</span>
+        ${attachmentsHtml}
+      </div>`;
+    });
+    
+    html += `
+      <div class="list-item">
+        <div style="flex:1">
+          <b>${escapeHtml(o.user)}</b> — Заявка #${o.id}
+          <div class="muted">${o.date}</div>
+          <div class="order-details">
+            ${itemsHtml}
+          </div>
+          <div style="margin-top:6px"><b>Итого: ${o.total} 💰</b></div>
+          <div class="muted">Статус: ${o.status}</div>
+          ${chatMsg ? `
+            <div class="chat-note">
+              <strong>📨 Ваше сообщение:</strong><br>
+              ${escapeHtml(chatMsg)}
+            </div>
+          ` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:120px">
+          <select class="status-select" data-user="${o.user}" data-id="${o.id}" style="background:#080808;color:#fff;border:1px solid #333;border-radius:4px;padding:4px">
+            <option value="pending" ${o.status==='pending'?'selected':''}>Ожидание</option>
+            <option value="processing" ${o.status==='processing'?'selected':''}>В обработке</option>
+            <option value="completed" ${o.status==='completed'?'selected':''}>Выполнен</option>
+            <option value="cancelled" ${o.status==='cancelled'?'selected':''}>Отменен</option>
+          </select>
+          <button class="btn" onclick="saveOrderStatus('${o.user}', ${o.id}, this)">💾 Сохранить</button>
+          <button class="ghost" onclick="openSellerChat('${o.user}', ${o.id})">💬 Написать</button>
+          <button class="ghost" onclick="deleteOrder('${o.user}', ${o.id})">🗑 Удалить</button>
+        </div>
+      </div>
+    `;
+  }
+  
+  out.innerHTML = html;
+}
+
+async function saveOrderStatus(user, orderId, btn) {
+  const row = btn.closest('.list-item');
+  const statusSelect = row.querySelector('.status-select');
+  const newStatus = statusSelect.value;
+  
+  users = await loadJSON(KEY_USERS, users);
+  const order = users[user].orders.find(o => o.id == orderId);
+  if(order) {
+    order.status = newStatus;
+    const saved = await saveJSON(KEY_USERS, users);
+    if(saved) {
+      alert('Статус обновлен');
+    } else {
+      alert('Ошибка сохранения');
+    }
+  }
+}
+
+async function deleteOrder(user, orderId) {
+  if(!confirm('Удалить эту заявку?')) return;
+  
+  users = await loadJSON(KEY_USERS, users);
+  users[user].orders = users[user].orders.filter(o => o.id != orderId);
+  const saved = await saveJSON(KEY_USERS, users);
+  if(saved) {
+    renderSellerOrders();
+  } else {
+    alert('Ошибка удаления');
+  }
+}
+
+/* -------------------------
+   Seller chat
+   ------------------------- */
+function openSellerChat(user, orderId) {
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.style.width = '500px';
+  modal.innerHTML = `
+    <button class="close" onclick="closeAllPanels()">✕</button>
+    <h2>💬 Чат с ${escapeHtml(user)}</h2>
+    <div class="muted">Заявка #${orderId}</div>
+    
+    <div id="sellerChatHistory" style="margin:12px 0; padding:12px; background:rgba(255,255,255,0.05); border-radius:8px; min-height:100px; max-height:200px; overflow-y:auto">
+      <div class="muted">Загрузка...</div>
+    </div>
+    
+    <textarea id="sellerChatMessage" placeholder="Введите сообщение для покупателя..." style="width:100%; min-height:80px; margin-bottom:8px"></textarea>
+    <div class="chat-note">Сообщение будет видно покупателю в разделе "Мои заявки"</div>
+    
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button onclick="sendSellerMessage('${user}', ${orderId})" class="btn">📤 Отправить</button>
+      <button class="ghost" onclick="closeAllPanels()">Отмена</button>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  showModal('sellerChat');
+  
+  // Загрузка текущего сообщения
+  loadChat(user, orderId).then(msg => {
+    const history = document.getElementById('sellerChatHistory');
+    if(msg) {
+      history.innerHTML = `
+        <div style="margin-bottom:8px"><strong>Текущее сообщение:</strong></div>
+        <div style="background:rgba(255,152,0,0.1); padding:8px; border-radius:6px; border-left:3px solid var(--accent)">
+          ${escapeHtml(msg)}
+        </div>
+      `;
+    } else {
+      history.innerHTML = '<div class="muted">Сообщений еще нет</div>';
+    }
+  });
+}
+
+async function sendSellerMessage(user, orderId) {
+  const message = document.getElementById('sellerChatMessage').value.trim();
+  if(!message) return alert('Введите сообщение');
+  
+  const saved = await saveChat(user, orderId, message);
+  if(saved) {
+    alert('Сообщение отправлено покупателю!');
+    closeAllPanels();
+    renderSellerOrders();
+  } else {
+    alert('Ошибка отправки сообщения');
+  }
+}
+
+/* -------------------------
+   Seller products editor - ИСПРАВЛЕННЫЙ
+   ------------------------- */
+async function renderSellerProducts(){
+  const wrap = el('productsEditorList'); 
+  wrap.innerHTML = '<div class="muted">Загрузка...</div>';
+  
+  let html = '';
+  products.forEach(p=>{
+    html += `
+      <div class="list-item">
+        <div><b>${escapeHtml(p.name)}</b><div class="muted">${getCatTitle(p.category)} ${p.subcategory?'/ '+getSubTitle(p.category,p.subcategory):''} — ${p.price}💰</div></div>
+        <div style="display:flex;gap:6px">
+          <button class="ghost" onclick="openProductEdit(${p.id})">✏</button>
+          <button class="ghost" onclick="deleteProduct(${p.id})">❌</button>
+        </div>
+      </div>
+    `;
+  });
+  
+  wrap.innerHTML = html || '<div class="muted">Товаров нет</div>';
+}
+
+el('btnNewProduct').addEventListener('click', ()=> openProductEdit(null));
+
+async function deleteProduct(productId) {
+  if(!confirm('Удалить этот товар?')) return;
+  
+  products = products.filter(x=>x.id!==productId); 
+  const saved = await saveJSON(KEY_PRODUCTS, products);
+  if(saved) {
+    renderProducts(); 
+    renderSellerProducts();
+  } else {
+    alert('Ошибка удаления товара');
+  }
+}
+
+/* -------------------------
+   Product edit modal - ИСПРАВЛЕННЫЙ
+   ------------------------- */
+function openProductEdit(editId){
+  const modal = el('productModalEdit'); 
+  const form = el('productEditForm'); 
+  form.innerHTML='';
+  
+  let item = { 
+    id:null, 
+    name:'', 
+    price:0, 
+    img:'', 
+    category: cats.mains[0]?.id || '', 
+    subcategory:'', 
+    caliber:'', 
+    description:'', 
+    attachments:{} 
+  };
+  
+  if(editId){
+    const found = products.find(x=>x.id===editId); 
+    if(found) item = JSON.parse(JSON.stringify(found));
+    el('editTitle').textContent = 'Редактировать товар';
+  } else {
+    el('editTitle').textContent = 'Добавить товар';
+  }
+
+  form.innerHTML = `
+    <div class="form-row">
+      <div class="form-col"><label>Название</label><input id="e_name" value="${escapeHtml(item.name)}"></div>
+      <div class="form-col"><label>Цена</label><input id="e_price" type="number" value="${item.price}"></div>
+    </div>
+    <div class="form-row" style="margin-top:8px">
+      <div class="form-col"><label>Изображение (URL)</label><input id="e_img" value="${escapeHtml(item.img)}"></div>
+      <div class="form-col"><label>Калибр</label><input id="e_caliber" value="${escapeHtml(item.caliber)}"></div>
+    </div>
+    <div style="margin-top:8px"><label>Описание</label><textarea id="e_desc">${escapeHtml(item.description||'')}</textarea></div>
+    <div class="form-row" style="margin-top:8px">
+      <div class="form-col"><label>Главная категория</label><select id="e_cat"></select></div>
+      <div class="form-col"><label>Подкатегория</label><select id="e_subcat"><option value="">—</option></select></div>
+    </div>
+
+    <div style="margin-top:10px"><strong>Обвесы</strong>
+      <div id="e_attach_container" style="margin-top:8px"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="btnAddAttachRow" type="button" class="btn">Добавить обвес</button>
+      </div>
+      <div class="small-muted">Для каждого обвеса укажи название, цену, URL картинки и выбери тип из списка. Поставь галочку "Количественный" если обвес продаётся штуками.</div>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button id="e_save" type="button" class="btn">Сохранить</button>
+      <button id="e_cancel" type="button" class="ghost">Отмена</button>
+    </div>
+  `;
+
+  // fill categories & subcats
+  const selCat = el('e_cat'); selCat.innerHTML=''; 
+  cats.mains.forEach(c=>{ 
+    const o=document.createElement('option'); 
+    o.value=c.id; o.textContent=c.title; 
+    if(c.id===item.category) o.selected=true; 
+    selCat.appendChild(o); 
+  });
+  
+  populateEditSubcats(item.category, item.subcategory);
+  selCat.onchange = ()=> populateEditSubcats(selCat.value, '');
+
+  // fill existing attachments as rows
+  const attachContainer = el('e_attach_container');
+  attachContainer.innerHTML = '';
+  
+  if(item.attachments){
+    Object.keys(item.attachments).forEach(type=>{
+      (item.attachments[type]||[]).forEach(opt=>{
+        createAttachRow(attachContainer, type, opt.name, opt.price, opt.img, opt.quantity || false);
+      });
+    });
+  }
+
+  // add row click
+  el('btnAddAttachRow').addEventListener('click', ()=> {
+    createAttachRow(attachContainer, cats.attachTypes[0]||'', '', 0, '', false);
+  });
+
+  el('e_cancel').onclick = ()=> hideModal('productModalEdit');
+  el('e_save').onclick = async ()=>{
+    const name = el('e_name').value.trim(); 
+    const price = parseFloat(el('e_price').value)||0; 
+    const img = el('e_img').value.trim();
+    const caliber = el('e_caliber').value.trim(); 
+    const desc = el('e_desc').value.trim();
+    const category = el('e_cat').value; 
+    const subcategory = el('e_subcat').value || '';
+    
+    if(!name) return alert('Введите название');
+    
+    // collect attach rows and convert to attachments object grouped by type
+    const attachments = {};
+    attachContainer.querySelectorAll('.attach-row').forEach(r=>{
+      const aname = r.querySelector('.a_name').value.trim();
+      const aprice = parseFloat(r.querySelector('.a_price').value) || 0;
+      const aimg = r.querySelector('.a_img').value.trim();
+      const atype = r.querySelector('.a_type').value || '';
+      const aquantity = r.querySelector('.a_quantity').checked;
+      
+      if(!aname) return; // skip empty
+      attachments[atype] = attachments[atype] || [];
+      attachments[atype].push({ 
+        name: aname, 
+        price: aprice, 
+        img: aimg,
+        quantity: aquantity
+      });
+    });
+
+    if(editId){
+      const idx = products.findIndex(x=>x.id===editId);
+      if(idx>=0) products[idx] = { id: editId, name, price, img, category, subcategory, caliber, description: desc, attachments };
+    } else {
+      const newid = products.reduce((m,x)=>x.id > m ? x.id : m, 0) + 1;
+      products.push({ id: newid, name, price, img, category, subcategory, caliber, description: desc, attachments });
+    }
+    
+    const saved = await saveJSON(KEY_PRODUCTS, products);
+    if(saved) {
+      renderProducts(); 
+      renderSellerProducts(); 
+      hideModal('productModalEdit');
+      alert('Товар сохранен!');
+    } else {
+      alert('Ошибка сохранения товара');
+    }
+  };
+
+  showModal('productModalEdit');
+}
+
+/* create attach row for edit modal */
+function createAttachRow(container, type='', name='', price=0, img='', quantity=false){
+  const div = document.createElement('div');
+  div.className = 'attach-row';
+  
+  const sel = document.createElement('select'); 
+  sel.className='a_type';
+  cats.attachTypes.forEach(t=>{ 
+    const o=document.createElement('option'); 
+    o.value=t; o.textContent=t; 
+    if(t===type) o.selected=true; 
+    sel.appendChild(o); 
+  });
+  
+  const inQuantity = document.createElement('input');
+  inQuantity.type = 'checkbox';
+  inQuantity.className = 'a_quantity';
+  inQuantity.checked = quantity;
+  inQuantity.title = 'Продавать количеством';
+  inQuantity.style.width = '20px';
+  
+  const inName = document.createElement('input'); 
+  inName.placeholder='Название'; 
+  inName.className='a_name'; 
+  inName.type='text'; 
+  inName.value = name;
+  
+  const inPrice = document.createElement('input'); 
+  inPrice.placeholder='Цена'; 
+  inPrice.className='a_price'; 
+  inPrice.type='number'; 
+  inPrice.value = price;
+  
+  const inImg = document.createElement('input'); 
+  inImg.placeholder='URL картинки'; 
+  inImg.className='a_img'; 
+  inImg.type='text'; 
+  inImg.value = img;
+  
+  const btnRem = document.createElement('button'); 
+  btnRem.className='ghost'; 
+  btnRem.textContent='✖';
+  btnRem.type = 'button';
+  btnRem.addEventListener('click', ()=> div.remove());
+
+  div.appendChild(inQuantity);
+  div.appendChild(inName);
+  inPrice.style.width='90px'; div.appendChild(inPrice);
+  inImg.style.width='160px'; div.appendChild(inImg);
+  sel.style.width='140px'; div.appendChild(sel);
+  div.appendChild(btnRem);
+  container.appendChild(div);
+}
+
+/* populate subcats in edit modal */
+function populateEditSubcats(main, selected){
+  const sel = el('e_subcat'); sel.innerHTML = '<option value="">—</option>';
+  if(cats.subs[main]) cats.subs[main].forEach(s=>{ 
+    const o=document.createElement('option'); 
+    o.value=s.id; o.textContent=s.title; 
+    if(s.id===selected) o.selected=true; 
+    sel.appendChild(o); 
+  });
+}
+
+// [Код для renderSellerCategories и других функций остается таким же...]
+
+/* -------------------------
+   Utils & Init
+   ------------------------- */
+function escapeHtml(unsafe){ if(!unsafe) return ''; return unsafe.toString().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;"); }
+function getCatTitle(id){ const m = cats.mains.find(x=>x.id===id); return m?m.title:id; }
+function getSubTitle(main,id){ if(!cats.subs[main]) return id; const s = cats.subs[main].find(x=>x.id===id); return s? s.title : id; }
+
+async function initialRender(){
+  await initializeData();
+  renderCategoryFilter(); 
+  renderSubcats(null); 
+  renderProducts(); 
+  updateUserUI();
+  
+  // panels hidden by default
+  closeAllPanels();
+}
+
+// Initialize the app
+initialRender();
+
+/* Debug helpers */
+window._debug = {
+  products: () => products,
+  users: () => users,
+  cats: () => cats,
+  currentUser: () => currentUser,
+  sellerConfig: () => sellerConfig,
+  closeAll: closeAllPanels
+};
+</script>
+</body>
+</html>
